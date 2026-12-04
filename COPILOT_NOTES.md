@@ -53,6 +53,5 @@ Chromium uses the same package-source and Docker flow but does not download a We
 
 ## Known issues and findings
 
-- Debian bullseye (used by `golang:1.18`) is EOL; its `upx-ucl` security package now returns 404. Debian bookworm does not provide `upx-ucl` at all. `static/chrome/Dockerfile` therefore uses `golang:1.24-trixie`, which provides `upx-ucl` 4.2.4. Other Dockerfiles still using `golang:1.18`/`1.20` with `upx-ucl` (`static/safari`, `selenium/base`, `selenium/external-host`, `selenium/android`) will likely hit the same failure.
 - `pkged.go` is gitignored, so any change in `static/` only takes effect after `go generate github.com/aerokube/images` and rebuilding the `images` binary.
 - A single Dockerfile builder stage can be tested with `docker build --target go --build-arg VERSION=test static/chrome`; the `VERSION` argument is required because the final stage uses it in `FROM`.
