@@ -1,5 +1,5 @@
 ARG VERSION
-FROM golang:1.18 as go
+FROM golang:1.24-trixie as go
 
 COPY devtools /devtools
 
