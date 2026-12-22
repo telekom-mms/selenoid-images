@@ -153,7 +153,7 @@ func androidDevtoolsHost() (string, error) {
 
 func detectDevtoolsHost(baseDir string) string {
 	var candidates []string
-	for _, glob := range []string{".com.google.Chrome*", ".org.chromium.Chromium*"} {
+	for _, glob := range []string{".com.google.Chrome*", ".org.chromium.Chromium*", "org.chromium.Chromium*"} {
 		cds, err := filepath.Glob(filepath.Join(baseDir, glob))
 		if err == nil {
 			candidates = append(candidates, cds...)
