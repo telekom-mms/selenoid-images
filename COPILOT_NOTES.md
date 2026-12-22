@@ -4,8 +4,6 @@
 
 This repository is a fork of `aerokube/images` (module path still `github.com/aerokube/images`). The user builds it in TeamCity, not with the GitHub Actions workflows in `.github/workflows/`.
 
-TeamCity runs an external `build.sh` (not in this repo) in `ubuntu:22.04` with the Docker socket mounted, using env vars `aerokube_images_release` (currently `7.2.1`), `package` (e.g. `selenoid`), and `browser` (e.g. `chrome`). It uses the `images_linux_amd64` binary from this fork's GitHub releases. Fixes in `static/` therefore only reach TeamCity after merging to `master`, publishing a new fork release (`.github/workflows/release.yml` attaches the `dist/*` binaries automatically), and updating `AEROKUBE_IMAGES_RELEASE` in TeamCity.
-
 This repository builds and distributes browser Docker images used by Selenoid and Moon. It contains both the Go-based image builder and the Dockerfiles, entrypoints, and supporting assets used to assemble browser and Selenium-related images.
 
 ## Main components
@@ -55,3 +53,7 @@ Chromium uses the same package-source and Docker flow but does not download a We
 
 - `pkged.go` is gitignored, so any change in `static/` only takes effect after `go generate github.com/aerokube/images` and rebuilding the `images` binary.
 - A single Dockerfile builder stage can be tested with `docker build --target go --build-arg VERSION=test static/chrome`; the `VERSION` argument is required because the final stage uses it in `FROM`.
+- Devtools proxy (`static/chrome/devtools`): it finds Chrome's dynamic debugging port through `DevToolsActivePort` in Chrome's profile directory under `/tmp`. Since Chrome 158 the directory is named `org.chromium.Chromium.scoped_dir.*` (no leading dot); older versions use `.org.chromium.Chromium*` / `.com.google.Chrome*`. `detectDevtoolsHost` must match all forms; otherwise it falls back to port 9222, the CDP library reports a misleading `could not resolve IP for 127.0.0.1`, and the proxy answers the WebSocket handshake with HTTP 200 instead of 101 (Selenium: `Could not create DevTools`). Look for `[BROWSER_URL_ERROR]` in the browser container log.
+- The `browser`/`page` handlers in `devtools.go` only log errors and return without an HTTP error status, which causes the HTTP 200 above.
+- Devtools unit tests can run without a local Go install: `docker run --rm -v "${PWD}\static\chrome\devtools:/devtools" -w /devtools golang:1.24-trixie go test -race`.
+- Local end-to-end check without the `images` CLI: copy `static/chrome` to a temp dir, add a matching Linux `chromedriver`, convert `entrypoint.sh` to LF (CRLF breaks the container on Windows), build `static/chrome/apt` as `selenoid/dev_chrome:<tag>` (`VERSION` = apt version such as `159.0.8154.112-1`), then build the temp context with `--build-arg VERSION=<tag>`. Run it with ports 4444 and 7070, create a session via `POST /session`, and send an HTTP Upgrade request to port 7070 (`/` or `/page`); expect `101`.
