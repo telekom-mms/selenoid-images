@@ -40,6 +40,7 @@ func browser(w http.ResponseWriter, r *http.Request) {
 	u, err := getBrowserWebSocketUrl()
 	if err != nil {
 		log.Printf("[BROWSER_URL_ERROR] [%v]", err)
+		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
 	log.Printf("[BROWSER] [%s]", u.String())
@@ -65,6 +66,7 @@ func page(w http.ResponseWriter, r *http.Request) {
 	u, err := getPageWebSocketUrl(targetId)
 	if err != nil {
 		log.Printf("[PAGE_URL_ERROR] [%v]", err)
+		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
 	log.Printf("[PAGE] [%s]", u.String())

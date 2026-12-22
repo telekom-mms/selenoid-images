@@ -164,6 +164,19 @@ func TestDevtools(t *testing.T) {
 	AssertThat(t, err, Is{nil})
 }
 
+func TestDevtoolsUnavailable(t *testing.T) {
+	origHost := defaultDevtoolsHost
+	defaultDevtoolsHost = "127.0.0.1:1"
+	defer func() { defaultDevtoolsHost = origHost }()
+
+	for _, path := range []string{"/", "/page", "/page/one"} {
+		resp, err := http.Get(fmt.Sprintf("http://%s%s", srv.Listener.Addr().String(), path))
+		AssertThat(t, err, Is{nil})
+		resp.Body.Close()
+		AssertThat(t, resp, Code{502})
+	}
+}
+
 func TestDetectDevtoolsHost(t *testing.T) {
 	for _, dir := range []string{".org.chromium.Chromium.deadbee", "org.chromium.Chromium.scoped_dir.deadbee"} {
 		name, _ := ioutil.TempDir("", "devtools")
